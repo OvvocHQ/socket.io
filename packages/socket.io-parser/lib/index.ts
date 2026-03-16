@@ -135,6 +135,20 @@ interface DecoderReservedEvents {
   decoded: (packet: Packet) => void;
 }
 
+type JSONReviver = (this: any, key: string, value: any) => any;
+
+export interface DecoderOptions {
+  /**
+   * Custom reviver to pass down to JSON.stringify()
+   */
+  reviver?: JSONReviver;
+  /**
+   * Maximum number of attachments per packet.
+   * @default 3
+   */
+  maxAttachments?: number;
+}
+
 /**
  * A socket.io Decoder instance
  *
@@ -142,14 +156,19 @@ interface DecoderReservedEvents {
  */
 export class Decoder extends Emitter<{}, {}, DecoderReservedEvents> {
   private reconstructor: BinaryReconstructor;
+  private opts: Required<DecoderOptions>;
 
   /**
    * Decoder constructor
    *
-   * @param {function} reviver - custom reviver to pass down to JSON.stringify
+   * @param {function|DecoderOptions} opts - custom reviver to pass down to JSON.stringify or an options object
    */
-  constructor(private reviver?: (this: any, key: string, value: any) => any) {
+  constructor(opts?: DecoderOptions | JSONReviver) {
     super();
+    this.opts = Object.assign({
+      reviver: undefined,
+      maxAttachments: 3
+    }, typeof opts === "function" ? { reviver: opts } : opts);
   }
 
   /**
@@ -225,6 +244,9 @@ export class Decoder extends Emitter<{}, {}, DecoderReservedEvents> {
         throw new Error("Illegal attachments");
       }
       p.attachments = Number(buf);
+      if (p.attachments > this.opts.maxAttachments) {
+        throw new Error("too many attachments");
+      }
     }
 
     // look up namespace (if any)
@@ -271,7 +293,7 @@ export class Decoder extends Emitter<{}, {}, DecoderReservedEvents> {
 
   private tryParse(str) {
     try {
-      return JSON.parse(str, this.reviver);
+      return JSON.parse(str, this.opts.reviver);
     } catch (e) {
       return false;
     }
