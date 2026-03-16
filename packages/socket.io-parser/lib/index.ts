@@ -139,7 +139,7 @@ type JSONReviver = (this: any, key: string, value: any) => any;
 
 export interface DecoderOptions {
   /**
-   * Custom reviver to pass down to JSON.stringify()
+   * Custom reviver to pass down to JSON.parse()
    */
   reviver?: JSONReviver;
   /**
@@ -160,15 +160,16 @@ export class Decoder extends Emitter<{}, {}, DecoderReservedEvents> {
 
   /**
    * Decoder constructor
-   *
-   * @param {function|DecoderOptions} opts - custom reviver to pass down to JSON.stringify or an options object
    */
   constructor(opts?: DecoderOptions | JSONReviver) {
     super();
-    this.opts = Object.assign({
-      reviver: undefined,
-      maxAttachments: 3
-    }, typeof opts === "function" ? { reviver: opts } : opts);
+    this.opts = Object.assign(
+      {
+        reviver: undefined,
+        maxAttachments: 3,
+      },
+      typeof opts === "function" ? { reviver: opts } : opts,
+    );
   }
 
   /**
@@ -244,7 +245,9 @@ export class Decoder extends Emitter<{}, {}, DecoderReservedEvents> {
         throw new Error("Illegal attachments");
       }
       p.attachments = Number(buf);
-      if (p.attachments > this.opts.maxAttachments) {
+      if (!isInteger(p.attachments) || p.attachments < 0) {
+        throw new Error("Illegal attachments");
+      } else if (p.attachments > this.opts.maxAttachments) {
         throw new Error("too many attachments");
       }
     }
