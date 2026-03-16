@@ -117,7 +117,7 @@ describe("socket.io-parser", () => {
     }).to.throwException(/^too many attachments$/);
   });
 
-  it("decodes with a custom reviver", (done) => {
+  it("decodes with a custom reviver", () => {
     const decoder = new Decoder((key, value) => {
       if (key === "a") {
         return value.toUpperCase();
@@ -126,15 +126,17 @@ describe("socket.io-parser", () => {
       }
     });
 
-    decoder.on("decoded", (packet) => {
-      expect(packet.data).to.eql(["b", { a: "VAL" }]);
-      done();
-    });
+    return new Promise((resolve) => {
+      decoder.on("decoded", (packet) => {
+        expect(packet.data).to.eql(["b", { a: "VAL" }]);
+        resolve();
+      });
 
-    decoder.add('2["b",{"a":"val"}]');
+      decoder.add('2["b",{"a":"val"}]');
+    });
   });
 
-  it("decodes with a custom reviver (options object)", (done) => {
+  it("decodes with a custom reviver (options object)", () => {
     const decoder = new Decoder({
       reviver: (key, value) => {
         if (key === "a") {
@@ -145,12 +147,14 @@ describe("socket.io-parser", () => {
       },
     });
 
-    decoder.on("decoded", (packet) => {
-      expect(packet.data).to.eql(["b", { a: "VAL" }]);
-      done();
-    });
+    return new Promise((resolve) => {
+      decoder.on("decoded", (packet) => {
+        expect(packet.data).to.eql(["b", { a: "VAL" }]);
+        resolve();
+      });
 
-    decoder.add('2["b",{"a":"val"}]');
+      decoder.add('2["b",{"a":"val"}]');
+    });
   });
 
   it("throw an error upon parsing error", () => {
